@@ -1,6 +1,7 @@
 ﻿#include "Shape.h"
 
 #include <QAxObject>
+#include <QDebug>
 
 #include "AxTools.h"
 
@@ -72,9 +73,11 @@ void TextBox::fromJson(const QJsonObject& j)
 
 void TextBox::createShape(QAxObject* slide) const
 {
+	CHECK_R(!tl::isSlide(slide), "TextBox::createShape: not a slide object.");
 	QAxObject* shapes = slide->querySubObject("Shapes");
+	CHECK_R(!shapes, "Failed to access Shapes collection.");
 	QAxObject* textBox = shapes->querySubObject("AddTextbox(int, double, double, double, double)",
-		1, AxTools::cm(left), AxTools::cm(top), AxTools::cm(width), AxTools::cm(height));
+		1, tl::cm(left), tl::cm(top), tl::cm(width), tl::cm(height));
 	CHECK_R(!textBox, "create text box failed");
 
 	QAxObject* textFrame = textBox->querySubObject("TextFrame");
@@ -120,6 +123,9 @@ void Picture::fromJson(const QJsonObject& j)
 
 void Picture::createShape(QAxObject* slide) const
 {
+	CHECK_R(!tl::isSlide(slide), "Picture::createShape: not a slide object.");
+	QAxObject* shapes = slide->querySubObject("Shapes");
+
 }
 
 Rect::Rect()
@@ -147,5 +153,18 @@ void Rect::fromJson(const QJsonObject& j)
 
 void Rect::createShape(QAxObject* slide) const
 {
+	CHECK_R(!tl::isSlide(slide), "Rect::createShape: not a slide object.");
+	QAxObject* shapes = slide->querySubObject("Shapes");
+	QAxObject* rectangle = shapes->querySubObject("AddShape(int, double, double, double, double)",
+		1, tl::cm(left), tl::cm(top), tl::cm(width), tl::cm(height));
+	CHECK_R(!rectangle, "Failed to add rectangle.");
+	QAxObject* fill = rectangle->querySubObject("Fill");
+	CHECK_R(!fill, "Failed to access Fill object of rectangle.");
+	QAxObject* foreColor = fill->querySubObject("ForeColor");
+	CHECK_R(!foreColor, "Failed to access ForeColor object of rectangle.");
+	foreColor->setProperty("RGB", color); // Set fill color
+	QAxObject* rectangleLine = rectangle->querySubObject("Line");
+	CHECK_R(!rectangleLine, "Failed to access Line object of rectangle.");
+	rectangleLine->setProperty("Transparency", 1.0); // Hide the line
 
 }

@@ -16,13 +16,13 @@ public:
 	ppt(QWidget* parent = nullptr);
 	~ppt();
 
-private:
+public:
 	void testPPT();
 	void openPPTAndSavePictures(const QString& filePath, const QString& outputDir);
 	void insertPictureToSlide(QAxObject* slide, const QString& imagePath, double left, double top, double width, double height);
 	void openPPTAndChangeAllTextBoxSize();
 	void onException(int code, const QString& source, const QString& desc, const QString& help);
-
+	void testFindAllShapes();
 private:
 	Ui::pptClass* ui;
 };

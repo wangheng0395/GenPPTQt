@@ -6,7 +6,7 @@
 
 
 #include "AxTools.h"
-
+#include "Shape.h"
 
 #define CHECK_R(condition, errorMessage) \
     if (condition) { \
@@ -56,28 +56,52 @@ void ppt::testPPT()
 
 	// Add a new slide with blank layout
 	QAxObject* slide = slides->querySubObject("Add(int, int)", 1, 2); // 1: Slide index, 2: ppLayoutBlank
-	AxTools::clearSlide(slide);
+
+	auto clsName = slide->className();
+
+	tl::clearSlide(slide);
 	slide = slides->querySubObject("Add(int, int)", 2, 2); // 1: Slide index, 2: ppLayoutBlank
 	CHECK_R(!slide, "Failed to add a new slide.");
 
-	CHECK_R(!AxTools::isSlide(slide), "Failed to verify slide object.");
+	CHECK_R(!tl::isSlide(slide), "Failed to verify slide object.");
 
 	// Access the shapes collection of the slide
 	QAxObject* shapes = slide->querySubObject("Shapes");
 	CHECK_R(!shapes, "Failed to access Shapes collection.");
 
-	AxTools::clearSlide(slide);
+	tl::clearSlide(slide);
 
-	// Add a rectangle
-	QAxObject* rectangle = shapes->querySubObject("AddShape(int, double, double, double, double)",
-		1, AxTools::cm(5), AxTools::cm(5), AxTools::cm(10), AxTools::cm(2));
-	CHECK_R(!rectangle, "Failed to add rectangle.");
+	Rect rect;
+	rect.color = 192;
+	rect.left = 10;
+	rect.top = 5;
+	rect.width = 10;
+	rect.height = 2;
+	rect.createShape(slide);
 
+	//! 输入起点和终点坐标
+	QAxObject* arrow = shapes->querySubObject("AddLine(float, float, float, float)", tl::cm(2), tl::cm(2), tl::cm(4), tl::cm(2)); // 插入一条线
+	CHECK_R(!arrow, "Failed to insert arrow.");
+	// 设置箭头样式
+	QAxObject* lineFormat = arrow->querySubObject("Line");
+	lineFormat->setProperty("BeginArrowheadStyle", 1);
+	lineFormat->setProperty("EndArrowheadStyle", 1);
+	lineFormat->setProperty("Weight", 5); // 设置箭头长度
+	QAxObject* arrColor = lineFormat->querySubObject("ForeColor");
+	arrColor->setProperty("RGB", 180); // 设置箭头颜色为黄色
+	tl::printPropertyBag(arrow, "arrow");
+	auto sptype = arrow->dynamicCall("AutoShapeType");
+	if (sptype.isValid())
+	{
+		qDebug() << "Arrow shape type:" << sptype; // 输出箭头形状类型
+	}
+
+	tl::printPropertyBag(lineFormat, "line format");
 	// Add a textbox
 	QAxObject* textBox = shapes->querySubObject("AddTextbox(int, double, double, double, double)",
-		1, AxTools::cm(5), AxTools::cm(5), AxTools::cm(25), AxTools::cm(2));
+		1, tl::cm(5), tl::cm(5), tl::cm(25), tl::cm(2));
 	CHECK_R(!textBox, "Failed to add textbox.");
-
+	tl::printAutoShapeType(textBox);
 	//! 添加测试文字
 	QAxObject* textFrame = textBox->querySubObject("TextFrame");
 	CHECK_R(!textFrame, "Failed to access TextFrame.");
@@ -91,26 +115,19 @@ void ppt::testPPT()
 		font->setProperty("Name", "黑体");
 		font->setProperty("Size", 20);
 		font->setProperty("Bold", true);
-		font->setProperty("RGB", 0xFF00FF); // 蓝色
 	}
 
 	textRange->setProperty("Text", "红色文字\r\n绿色文字");
 
-	auto trbag = textRange->propertyBag();
-	qDebug() << "textRange properties:" << trbag;
 
 	// 设置第一行为红色
 	QAxObject* line1 = textRange->querySubObject("Characters(int,int)", 1, 4); // "红色文字" 4个字符
 	QAxObject* font1 = line1->querySubObject("Font");
-	if (font1) {
-		font1->setProperty("RGB", 0x0000FF); // 红色 (0x0000FF 是红色，PowerPoint的RGB顺序为BGR)
-	}
 
 	// 设置第二行为绿色
 	QAxObject* line2 = textRange->querySubObject("Characters(int,int)", 6, 4); // "绿色文字" 4个字符，6是第二行第一个字符的位置
 	QAxObject* font2 = line2->querySubObject("Font");
 	if (font2) {
-		font2->setProperty("RGB", 33280); // 绿色
 		font2->setProperty("Size", 40);
 
 		QAxObject* color = font2->querySubObject("Color");
@@ -126,6 +143,18 @@ void ppt::testPPT()
 		//qDebug() << font2->generateDocumentation();
 	}
 
+	tl::printPropertyBag(shapes, "shapes");
+	int shapeCount = shapes->property("Count").toInt();
+	for (int i = 1; i <= shapeCount; i++)
+	{
+		QAxObject* shape = shapes->querySubObject("Item(int)", i); // 获取第 i 个形状
+		if (shape) {
+			QString shapeName = shape->property("Name").toString(); // 获取形状的名称
+			int shapeType = shape->property("Type").toInt(); // 获取形状的类型
+			qDebug() << "形状" << i << ": 名称 =" << shapeName << ", 类型 =" << shapeType;
+			//delete shape; // 释放形状对象
+		}
+	}
 
 	qDebug() << "All operations completed successfully.";
 }
@@ -308,5 +337,74 @@ void ppt::onException(int code, const QString& source, const QString& desc, cons
 	qDebug() << "Source:" << source;
 	qDebug() << "Description:" << desc;
 	qDebug() << "Help:" << help;
+}
+
+void ppt::testFindAllShapes()
+{
+	QAxObject pptApp("PowerPoint.Application");
+	CHECK_R(pptApp.isNull(), "Failed to create PowerPoint application object.");
+
+	pptApp.setProperty("Visible", true);
+	QAxObject* presentations = pptApp.querySubObject("Presentations");
+	CHECK_R(!presentations, "Failed to access Presentations collection.");
+
+	QAxObject* presentation = presentations->querySubObject("Open(const QString&)", "D:\\RD\\pptQt\\temp\\presentation.pptx");
+	CHECK_R(!presentation, "Failed to open PowerPoint presentation.");
+
+	// Access the slides collection
+	QAxObject* slides = presentation->querySubObject("Slides");
+	CHECK_R(!slides, "Failed to access Slides collection.");
+
+	int slideCount = slides->dynamicCall("Count").toInt();
+	for (int i = 1; i <= slideCount; ++i) {
+		QAxObject* slide = slides->querySubObject("Item(int)", i);
+		CHECK_R(!slide, QString("Failed to access slide %1").arg(i));
+		qDebug() << "Processing slide" << i << "==========";
+		//tl::printPropertyBag(slide, "slide");
+		QAxObject* shapes = slide->querySubObject("Shapes");
+		int shapeCount = shapes->property("Count").toInt();
+		for (int j = 1; j <= shapeCount; j++)
+		{
+			QAxObject* shape = shapes->querySubObject("Item(int)", j); // 获取第 j 个形状
+			if (!shape) {
+				qDebug() << "Failed to access shape" << j << "on slide" << i;
+				continue;
+			}
+			QString shapeName = shape->property("Name").toString(); // 获取形状的名称
+
+			//int shapeType = shape->property("Type").toInt(); // 直接获取，会报错
+			int shapeType = -1;
+			QVariant typeVariant = shape->dynamicCall("Type"); // 使用 dynamicCall 获取 Type 属性
+			if (typeVariant.isValid()) {
+				shapeType = typeVariant.toInt(); // 将结果转换为整数
+			}
+			qDebug() << "形状" << j << ": 名称 =" << shapeName << ", 类型 =" << shapeType;
+		}
+
+		//! 箭头不好插入，因为没有箭头形状，只有线条，用图片算了
+		for (int j = 1; j <= shapeCount; j++)
+		{
+			QAxObject* shape = shapes->querySubObject("Item(int)", j); // 获取第 j 个形状
+			QString shapeName = shape->property("Name").toString(); // 获取形状的名称
+			if (shapeName.contains("Arrow"))
+			{
+				qDebug() << "Found shape with name containing 'Arrow':" << shapeName;
+				// 处理箭头形状
+				QAxObject* lineFormat = shape->querySubObject("Line");
+				if (lineFormat) {
+					auto headStyle = lineFormat->dynamicCall("BeginArrowheadStyle");
+					tl::printPropertyBag(lineFormat, "line format");
+					lineFormat->setProperty("BeginArrowheadStyle", 1); // 设置起始箭头样式 不成功
+					lineFormat->setProperty("EndArrowheadStyle", 3); // 设置结束箭头样式 不成功
+					lineFormat->querySubObject("EndArrowheadStyle(int)", 3);
+					lineFormat->setProperty("Weight", 2); // 设置线条粗细
+					QAxObject* foreColor = lineFormat->querySubObject("ForeColor");
+					if (foreColor) {
+						foreColor->setProperty("RGB", 255); // 设置颜色为红色
+					}
+				}
+			}
+		}
+	}
 }
 

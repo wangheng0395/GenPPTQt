@@ -4,7 +4,7 @@
 #include <QVariant>
 #include <QDebug>
 
-bool AxTools::isSlide(QAxObject* obj)
+bool tl::isSlide(QAxObject* obj)
 {
 	if (!obj) return false;
 	QVariant slideId = obj->property("SlideID");
@@ -31,7 +31,7 @@ bool AxTools::isSlide(QAxObject* obj)
 //}
 
 
-void AxTools::clearSlide(QAxObject* slide)
+void tl::clearSlide(QAxObject* slide)
 {
 	if (!isSlide(slide)) return;
 	QAxObject* shapes = slide->querySubObject("Shapes");
@@ -50,12 +50,45 @@ void AxTools::clearSlide(QAxObject* slide)
 	}
 
 }
-double AxTools::cm(double in)
+double tl::cm(double in)
 {
 	return in * 28.3465;// 1 cm = 28.3465 points in PowerPoint
 }
 
-double AxTools::inch(double in)
+double tl::toCm(double in)
+{
+	return in / 28.3465; // Convert points to cm
+}
+
+double tl::inch(double in)
 {
 	return in * 72.0; // 1 inch = 72 points in PowerPoint
+}
+
+double tl::toInch(double in)
+{
+	return in / 72.0; // Convert points to inches
+}
+
+void tl::printPropertyBag(QAxObject* obj, const QString& prefix)
+{
+	qDebug() << prefix << "Property Bag:";
+	auto properties = obj->propertyBag();
+	for (auto it = properties.constBegin(); it != properties.constEnd(); ++it) {
+		qDebug() << prefix << it.key() << ":" << it.value();
+	}
+}
+
+void tl::printAutoShapeType(QAxObject* obj)
+{
+	if (!obj)
+	{
+		qDebug() << "Invalid QAxObject provided for printAutoShapeType.";
+		return;
+	}
+	auto sptype = obj->dynamicCall("AutoShapeType");
+	if (sptype.isValid())
+	{
+		qDebug() << "auto shape type:" << sptype; // 输出箭头形状类型
+	}
 }
