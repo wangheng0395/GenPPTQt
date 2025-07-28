@@ -17,11 +17,13 @@ public:
 	virtual void fromJson(const QJsonObject& j);
 	// Create the shape in the slide
 	virtual void createShape(QAxObject* slide) const {};
+	virtual void fromShape(QAxObject* shape) {};
 
-	int left;
-	int top;
-	int width;
-	int height;
+public:
+	double left;
+	double top;
+	double width;
+	double height;
 	QString type{ "base" };
 };
 
@@ -33,11 +35,12 @@ public:
 	void toJson(QJsonObject& j)const override;
 	void fromJson(const QJsonObject& j)override;
 	virtual void createShape(QAxObject* slide) const override;
+	virtual void fromShape(QAxObject* shape)override;
 
-
+public:
 	QString text;
-	QString font;
-	int size;
+	QString fontName;
+	double size;
 	int align; //! 0 left, 1 center, 2 right
 	bool bold;
 	int color; //! RGB color value
@@ -51,7 +54,9 @@ public:
 	void toJson(QJsonObject& j)const override;
 	void fromJson(const QJsonObject& j)override;
 	virtual void createShape(QAxObject* slide) const override;
+	virtual void fromShape(QAxObject* shape)override;
 
+public:
 	QString path;
 };
 
@@ -63,7 +68,21 @@ public:
 	void toJson(QJsonObject& j)const override;
 	void fromJson(const QJsonObject& j)override;
 	virtual void createShape(QAxObject* slide) const override;
+	virtual void fromShape(QAxObject* shape)override;
+
+public:
+	int color;
+};
 
 
+class Arrow : public ShapeT
+{
+public:
+	Arrow();
+	void toJson(QJsonObject& j)const override;
+	void fromJson(const QJsonObject& j)override;
+	virtual void createShape(QAxObject* slide) const override;
+	virtual void fromShape(QAxObject* shape)override;
+public:
 	int color;
 };

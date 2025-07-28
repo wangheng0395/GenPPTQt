@@ -7,12 +7,7 @@
 
 #include "AxTools.h"
 #include "Shape.h"
-
-#define CHECK_R(condition, errorMessage) \
-    if (condition) { \
-        qDebug() << errorMessage; \
-        return; \
-    }
+#include "PptDefine.h"
 
 ppt::ppt(QWidget* parent)
 	: QMainWindow(parent)
@@ -96,7 +91,27 @@ void ppt::testPPT()
 		qDebug() << "Arrow shape type:" << sptype; // 输出箭头形状类型
 	}
 
-	tl::printPropertyBag(lineFormat, "line format");
+
+	QAxObject* arrow2 = shapes->querySubObject("AddShape(int, float, float, float, float)", 33, tl::cm(2), tl::cm(3), tl::cm(1), tl::cm(0.2)); // 插入箭头
+	tl::printPropertyBag(arrow2, "arrow2");
+	QAxObject* arrowfill = arrow2->querySubObject("Fill");
+	CHECK_R(!arrowfill, "Failed to access Fill object of rectangle.");
+	QAxObject* foreColor = arrowfill->querySubObject("ForeColor");
+	CHECK_R(!foreColor, "Failed to access ForeColor object of rectangle.");
+	foreColor->setProperty("RGB", 192); // Set fill color
+	QAxObject* arrowLine = arrow2->querySubObject("Line");
+	CHECK_R(!arrowLine, "Failed to access Line object of rectangle.");
+	arrowLine->setProperty("Transparency", 1.0); // Hide the line
+	// 33-36 分别是右 左 上 下 箭头
+	//for (int i = 33; i <= 36; i++)
+	//{
+	//	shapes->querySubObject("AddShape(int, float, float, float, float)", i, tl::cm(2), tl::cm(3.9), tl::cm(4), tl::cm(3)); // 插入箭头
+	//}
+	//for (int i = 150; i <= 200; i++)
+	//{
+	//	shapes->querySubObject("AddShape(int, float, float, float, float)", i, tl::cm(2), tl::cm(3.9), tl::cm(4), tl::cm(3)); // 插入箭头
+	//}
+
 	// Add a textbox
 	QAxObject* textBox = shapes->querySubObject("AddTextbox(int, double, double, double, double)",
 		1, tl::cm(5), tl::cm(5), tl::cm(25), tl::cm(2));
@@ -143,7 +158,7 @@ void ppt::testPPT()
 		//qDebug() << font2->generateDocumentation();
 	}
 
-	tl::printPropertyBag(shapes, "shapes");
+	//tl::printPropertyBag(shapes, "shapes");
 	int shapeCount = shapes->property("Count").toInt();
 	for (int i = 1; i <= shapeCount; i++)
 	{
@@ -370,41 +385,33 @@ void ppt::testFindAllShapes()
 				qDebug() << "Failed to access shape" << j << "on slide" << i;
 				continue;
 			}
-			QString shapeName = shape->property("Name").toString(); // 获取形状的名称
-
-			//int shapeType = shape->property("Type").toInt(); // 直接获取，会报错
-			int shapeType = -1;
-			QVariant typeVariant = shape->dynamicCall("Type"); // 使用 dynamicCall 获取 Type 属性
-			if (typeVariant.isValid()) {
-				shapeType = typeVariant.toInt(); // 将结果转换为整数
-			}
-			qDebug() << "形状" << j << ": 名称 =" << shapeName << ", 类型 =" << shapeType;
+			tl::printShapeInfo(shape);
 		}
 
-		//! 箭头不好插入，因为没有箭头形状，只有线条，用图片算了
-		for (int j = 1; j <= shapeCount; j++)
-		{
-			QAxObject* shape = shapes->querySubObject("Item(int)", j); // 获取第 j 个形状
-			QString shapeName = shape->property("Name").toString(); // 获取形状的名称
-			if (shapeName.contains("Arrow"))
-			{
-				qDebug() << "Found shape with name containing 'Arrow':" << shapeName;
-				// 处理箭头形状
-				QAxObject* lineFormat = shape->querySubObject("Line");
-				if (lineFormat) {
-					auto headStyle = lineFormat->dynamicCall("BeginArrowheadStyle");
-					tl::printPropertyBag(lineFormat, "line format");
-					lineFormat->setProperty("BeginArrowheadStyle", 1); // 设置起始箭头样式 不成功
-					lineFormat->setProperty("EndArrowheadStyle", 3); // 设置结束箭头样式 不成功
-					lineFormat->querySubObject("EndArrowheadStyle(int)", 3);
-					lineFormat->setProperty("Weight", 2); // 设置线条粗细
-					QAxObject* foreColor = lineFormat->querySubObject("ForeColor");
-					if (foreColor) {
-						foreColor->setProperty("RGB", 255); // 设置颜色为红色
-					}
-				}
-			}
-		}
+		////! 箭头不好插入，因为没有箭头形状，只有线条，用图片算了
+		//for (int j = 1; j <= shapeCount; j++)
+		//{
+		//	QAxObject* shape = shapes->querySubObject("Item(int)", j); // 获取第 j 个形状
+		//	QString shapeName = shape->property("Name").toString(); // 获取形状的名称
+		//	if (shapeName.contains("Arrow"))
+		//	{
+		//		qDebug() << "Found shape with name containing 'Arrow':" << shapeName;
+		//		// 处理箭头形状
+		//		QAxObject* lineFormat = shape->querySubObject("Line");
+		//		if (lineFormat) {
+		//			//auto headStyle = lineFormat->dynamicCall("BeginArrowheadStyle");
+		//			tl::printPropertyBag(lineFormat, "line format");
+		//			lineFormat->setProperty("BeginArrowheadStyle", 1); // 设置起始箭头样式 不成功
+		//			lineFormat->setProperty("EndArrowheadStyle", 3); // 设置结束箭头样式 不成功
+		//			lineFormat->querySubObject("EndArrowheadStyle(int)", 3);
+		//			lineFormat->setProperty("Weight", 2); // 设置线条粗细
+		//			QAxObject* foreColor = lineFormat->querySubObject("ForeColor");
+		//			if (foreColor) {
+		//				foreColor->setProperty("RGB", 255); // 设置颜色为红色
+		//			}
+		//		}
+		//	}
+		//}
 	}
 }
 
