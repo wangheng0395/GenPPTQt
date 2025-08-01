@@ -32,6 +32,11 @@ void ReZhufu::replace(QAxObject* textRange)
 void ReBible::replace(QAxObject* textRange)
 {
 	QString bibleStr = Bible::GBible().getVersesWithoutNumber(_rec);
+	if (bibleStr.isEmpty())
+	{
+		spdlog::error("经文解析错误：{}", _key.toStdString());
+		return;
+	}
 	bibleStr.prepend("主席：");
 	int endStart = bibleStr.size() + 1;
 	bibleStr.append("\n\n").append(_tail);
