@@ -1,19 +1,13 @@
 ﻿#pragma once
 
-#include <QtWidgets/QMainWindow>
-#include "ui_ppt.h"
-
-QT_BEGIN_NAMESPACE
-namespace Ui { class pptClass; };
-QT_END_NAMESPACE
+#include <QString>
 
 class QAxObject;
-class ppt : public QMainWindow
+class ppt
 {
-	Q_OBJECT
 
 public:
-	ppt(QWidget* parent = nullptr);
+	ppt();
 	~ppt();
 
 public:
@@ -23,7 +17,7 @@ public:
 	void openPPTAndChangeAllTextBoxSize();
 	void onException(int code, const QString& source, const QString& desc, const QString& help);
 	void testFindAllShapes();
-private:
-	Ui::pptClass* ui;
+	void testReplaceText();
+
 };
 

@@ -4,23 +4,20 @@
 #include <QDebug>
 #include <QAxObject>
 
+#include <spdlog/spdlog.h>
 
 #include "AxTools.h"
 #include "Shape.h"
+#include "Slide.h"
 #include "PptDefine.h"
 
-ppt::ppt(QWidget* parent)
-	: QMainWindow(parent)
-	, ui(new Ui::pptClass())
+ppt::ppt()
 {
-	ui->setupUi(this);
-	ui->mainToolBar->addAction(tr("PPT"), this, &ppt::testPPT);
-	ui->mainToolBar->addAction(tr("PPT2"), this, &ppt::openPPTAndChangeAllTextBoxSize);
+
 }
 
 ppt::~ppt()
 {
-	delete ui;
 }
 
 void ppt::testPPT()
@@ -66,13 +63,13 @@ void ppt::testPPT()
 
 	tl::clearSlide(slide);
 
-	Rect rect;
-	rect.color = 192;
-	rect.left = 10;
-	rect.top = 5;
-	rect.width = 10;
-	rect.height = 2;
-	rect.createShape(slide);
+	//Rect rect;
+	//rect.color = 192;
+	//rect.left = 10;
+	//rect.top = 5;
+	//rect.width = 10;
+	//rect.height = 2;
+	//rect.createShape(slide);
 
 	//! 输入起点和终点坐标
 	QAxObject* arrow = shapes->querySubObject("AddLine(float, float, float, float)", tl::cm(2), tl::cm(2), tl::cm(4), tl::cm(2)); // 插入一条线
@@ -84,7 +81,7 @@ void ppt::testPPT()
 	lineFormat->setProperty("Weight", 5); // 设置箭头长度
 	QAxObject* arrColor = lineFormat->querySubObject("ForeColor");
 	arrColor->setProperty("RGB", 180); // 设置箭头颜色为黄色
-	tl::printPropertyBag(arrow, "arrow");
+	//tl::printPropertyBag(arrow, "arrow");
 	auto sptype = arrow->dynamicCall("AutoShapeType");
 	if (sptype.isValid())
 	{
@@ -93,7 +90,7 @@ void ppt::testPPT()
 
 
 	QAxObject* arrow2 = shapes->querySubObject("AddShape(int, float, float, float, float)", 33, tl::cm(2), tl::cm(3), tl::cm(1), tl::cm(0.2)); // 插入箭头
-	tl::printPropertyBag(arrow2, "arrow2");
+	//tl::printPropertyBag(arrow2, "arrow2");
 	QAxObject* arrowfill = arrow2->querySubObject("Fill");
 	CHECK_R(!arrowfill, "Failed to access Fill object of rectangle.");
 	QAxObject* foreColor = arrowfill->querySubObject("ForeColor");
@@ -124,39 +121,42 @@ void ppt::testPPT()
 	CHECK_R(!textRange, "Failed to access TextRange.");
 	textRange->setProperty("Text", "This is a test text in the textbox.");
 
-	// 设置字体属性
-	QAxObject* font = textRange->querySubObject("Font");
-	if (font) {
-		font->setProperty("Name", "黑体");
-		font->setProperty("Size", 20);
-		font->setProperty("Bold", true);
-	}
 
 	textRange->setProperty("Text", "红色文字\r\n绿色文字");
 
-
-	// 设置第一行为红色
-	QAxObject* line1 = textRange->querySubObject("Characters(int,int)", 1, 4); // "红色文字" 4个字符
-	QAxObject* font1 = line1->querySubObject("Font");
-
-	// 设置第二行为绿色
-	QAxObject* line2 = textRange->querySubObject("Characters(int,int)", 6, 4); // "绿色文字" 4个字符，6是第二行第一个字符的位置
-	QAxObject* font2 = line2->querySubObject("Font");
-	if (font2) {
-		font2->setProperty("Size", 40);
-
-		QAxObject* color = font2->querySubObject("Color");
-		if (color)
-		{
-			qDebug() << "Font color:" << color->property("RGB").toInt(); // 获取字体颜色
-			color->setProperty("RGB", 192);
-		}
-		else {
-			qDebug() << "Failed to access Font Color property.";
-		}
-
-		//qDebug() << font2->generateDocumentation();
+	// 设置字体属性
+	QAxObject* font = textRange->querySubObject("Font");
+	tl::printPropertyBag(font, "font");
+	if (font) {
+		//font->setProperty("Name", "黑体");
+		font->setProperty("Name", "Microsoft YaHei");
+		font->setProperty("Size", 30);
+		//font->setProperty("Bold", 0);
+		font->dynamicCall("SetBold(bool)", true);
+		font->dynamicCall("SetName(const QString&)", "黑体");
+		auto aN = font->property("Name").toString(); // 获取字体名称
+		spdlog::info("Font Name: {}", aN.toStdString());
 	}
+
+	//// 设置第一行为红色
+	//QAxObject* line1 = textRange->querySubObject("Characters(int,int)", 1, 4); // "红色文字" 4个字符
+	//QAxObject* font1 = line1->querySubObject("Font");
+
+	//// 设置第二行为绿色
+	//QAxObject* line2 = textRange->querySubObject("Characters(int,int)", 6, 4); // "绿色文字" 4个字符，6是第二行第一个字符的位置
+	//QAxObject* font2 = line2->querySubObject("Font");
+	//if (font2) {
+	//	font2->setProperty("Size", 40);
+	//	font2->setProperty("Name", "Microsoft YaHei");
+	//	font2->setProperty("Bold", 1);
+	//	QAxObject* color = font2->querySubObject("Color");
+	//	if (color)
+	//		color->setProperty("RGB", 192);
+	//	else
+	//		qDebug() << "Failed to access Font Color property.";
+
+	//	//qDebug() << font2->generateDocumentation();
+	//}
 
 	//tl::printPropertyBag(shapes, "shapes");
 	int shapeCount = shapes->property("Count").toInt();
@@ -363,7 +363,8 @@ void ppt::testFindAllShapes()
 	QAxObject* presentations = pptApp.querySubObject("Presentations");
 	CHECK_R(!presentations, "Failed to access Presentations collection.");
 
-	QAxObject* presentation = presentations->querySubObject("Open(const QString&)", "D:\\RD\\pptQt\\temp\\presentation.pptx");
+	//QAxObject* presentation = presentations->querySubObject("Open(const QString&)", "D:\\RD\\pptQt\\temp\\presentation.pptx");
+	QAxObject* presentation = presentations->querySubObject("Open(const QString&)", "D:\\temp\\test.pptx");
 	CHECK_R(!presentation, "Failed to open PowerPoint presentation.");
 
 	// Access the slides collection
@@ -371,10 +372,14 @@ void ppt::testFindAllShapes()
 	CHECK_R(!slides, "Failed to access Slides collection.");
 
 	int slideCount = slides->dynamicCall("Count").toInt();
-	for (int i = 1; i <= slideCount; ++i) {
+	for (int i = 1; i <= slideCount; ++i)
+	{
 		QAxObject* slide = slides->querySubObject("Item(int)", i);
 		CHECK_R(!slide, QString("Failed to access slide %1").arg(i));
 		qDebug() << "Processing slide" << i << "==========";
+		Slide aSlide;
+		aSlide.fromSlide(slide);
+		aSlide.dump("D:\\RD\\pptQt\\temp\\slide.json");
 		//tl::printPropertyBag(slide, "slide");
 		QAxObject* shapes = slide->querySubObject("Shapes");
 		int shapeCount = shapes->property("Count").toInt();
@@ -386,6 +391,17 @@ void ppt::testFindAllShapes()
 				continue;
 			}
 			tl::printShapeInfo(shape);
+			if (tl::isArrow(shape))
+			{
+				Arrow ar;
+				ar.fromShape(shape);
+			}
+			else if (tl::isRectangle(shape))
+			{
+				Rect rect;
+				rect.fromShape(shape);
+				spdlog::info("color of rectangle:", rect.color);
+			}
 		}
 
 		////! 箭头不好插入，因为没有箭头形状，只有线条，用图片算了
@@ -413,5 +429,19 @@ void ppt::testFindAllShapes()
 		//	}
 		//}
 	}
+}
+
+void ppt::testReplaceText()
+{
+	QAxObject pptApp("PowerPoint.Application");
+	CHECK_R(pptApp.isNull(), "Failed to create PowerPoint application object.");
+
+	pptApp.setProperty("Visible", true);
+	QAxObject* presentations = pptApp.querySubObject("Presentations");
+	CHECK_R(!presentations, "Failed to access Presentations collection.");
+
+	QAxObject* presentation = presentations->querySubObject("Open(const QString&)", "D:\\RD\\pptQt\\temp\\presentation.pptx");
+	CHECK_R(!presentation, "Failed to open PowerPoint presentation.");
+	tl::replaceTextInPresentation(presentation, "##日期##", "2025年7月29日");
 }
 
