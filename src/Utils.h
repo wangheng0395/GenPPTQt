@@ -8,6 +8,7 @@ namespace ut
 	bool isFileExists(const QString& path);
 	QStringList getFilesInDir(const QString& path);
 	int getLastDigitPos(const QString& s);
+    bool removeFolder(const QString& path);
 
 	int getNumberAtEnd(const QString& s);
 	QString getStrForFile(const QString& filePath);

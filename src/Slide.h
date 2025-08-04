@@ -133,4 +133,23 @@ public:
 };
 
 
+class ShigeSlide
+{
+public:
+	ShigeSlide() {};
+	ShigeSlide(double arrLeft, double arrTop, const QString& picPath, double left, double top, double width, double height)
+		:_arrLeft(arrLeft), _arrTop(arrTop), _picPath(picPath), _left(left), _top(top), _width(width), _height(height) {
+	};
+    void fromSlide(QAxObject* slide);
+	virtual void createSlide(QAxObject* slide)const;
 
+	QString _picPath{ "" };
+	QString _shigeTitle{ "" };
+	double _arrLeft{ 0 };
+	double _arrTop{ 0 };
+	double _left{ 0 };
+	double _top{ 0 };
+	double _width{ 0 };
+	double _height{ 0 };
+    bool _hasArrow{ false };
+};

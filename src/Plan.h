@@ -43,6 +43,7 @@ public:
 
 	QStringList getTextFromDocx(const QString& path);
 
+    bool isParseSuccess{ false };
 };
 
 

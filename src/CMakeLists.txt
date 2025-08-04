@@ -45,6 +45,7 @@ SET(INCLUDE_DIR
 
 SET(LINK_DIR
 "D:/Qt2/Qt5.12.1/5.12.1/msvc2015_64/lib"
+"E:/Dev/thirdpartysdk/Qt/lib"
 )
 
 set(QtPPT_LIBS

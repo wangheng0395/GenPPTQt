@@ -92,6 +92,28 @@ void test_get_shape_info(QAxObject* slides)
 	}
 }
 
+void test_save_pic(QAxObject* slide)
+{
+    QAxObject* shapes = slide->querySubObject("Shapes");
+
+    int shapeCount = shapes->dynamicCall("Count").toInt();
+    for (int j = 1; j <= shapeCount; ++j) {
+        QAxObject* shape = shapes->querySubObject("Item(int)", j);
+        QVariant shapeType = shape->dynamicCall("Type");
+
+        if (shapeType.toInt() == 13) 
+        {
+            QString pictureName = QString("Slide%1_Shape%2.png").arg(1).arg(j);
+            QString picturePath = QCoreApplication::applicationDirPath() + "/" + pictureName;
+
+            QAxObject* pictureRange = shape->querySubObject("Export(const QString&, int, int, int)", picturePath, 2, 0, 0);
+            if (!pictureRange) {
+                spdlog::info("save picture:{}", picturePath.toStdString());
+            }
+        }
+    }
+}
+
 void test_create_slide(QAxObject* slides); //! Slide.cpp
 void test_replace(QAxObject* slides); //! Replace.cpp
 void test_wps_ppt()
@@ -110,11 +132,11 @@ void test_wps_ppt()
 	// 设置 WPS 可见
 	wpsApp->setProperty("Visible", true);
 
-    QString templatePath = QCoreApplication::applicationDirPath() + "\\data\\template.pptx";
+	QString templatePath = QCoreApplication::applicationDirPath() + "\\data\\template.pptx";
 
 	QAxObject* presentations = wpsApp->querySubObject("Presentations"); //! pptx
-	//QAxObject* presentation = presentations->querySubObject("Open(const QString&)", "D:\\temp\\ppttemp\\test.pptx");
-	QAxObject* presentation = presentations->querySubObject("Open(const QString&)", templatePath);
+	QAxObject* presentation = presentations->querySubObject("Open(const QString&)", "D:\\temp\\ppttemp\\test.pptx");
+	//QAxObject* presentation = presentations->querySubObject("Open(const QString&)", templatePath);
 	//tl::printPropertyBag(presentation, "document");
 	if (!presentation) {
 		qDebug() << "无法打开文档，请检查路径是否正确。";
@@ -125,17 +147,26 @@ void test_wps_ppt()
 
 	QAxObject* slides = presentation->querySubObject("Slides");
 	CHECK_R(!slides, "Failed to access Slides collection.");
+	QAxObject* slide = slides->querySubObject("Item(int)", 1);
+	//tl::moveArrow(slide, 10, 5);
+	//tl::deleteTextBoxHasBracket(slide);
+	//tl::creatArrow(slide, 2, 3);
+	//tl::copySlide(slides, 1);
+
+    test_save_pic(slide);
+
+
 	//QAxObject* newSlide = slides->querySubObject("Add(int,int)", 1, 1);
 	//tl::clearSlide(newSlide);
 	//test_create_slide(slides);
-    test_replace(slides);
+	//test_replace(slides);
 	//test_get_shape_info(slides);
 
 
 
 	presentation->dynamicCall("SaveAs(const QString&)", "D:\\temp\\ppttemp\\test2.pptx");
-	presentation->dynamicCall("Close()");
-	// 退出 WPS
-	wpsApp->dynamicCall("Quit()");
+	//presentation->dynamicCall("Close()");
+	//// 退出 WPS
+	//wpsApp->dynamicCall("Quit()");
 }
 

@@ -10,6 +10,11 @@
 #include "PptDefine.h"
 #include "Utils.h"
 
+
+
+
+
+
 bool tl::isSlide(QAxObject* obj)
 {
     if (!obj) return false;
@@ -46,7 +51,7 @@ void tl::clearSlide(QAxObject* slide)
         return;
     }
     int shapeCount = shapes->property("Count").toInt();
-    for (int i = shapeCount; i >= 1; --i) { // Iterate in reverse to avoid index shifting
+    for (int i = shapeCount; i >= 1; --i) {
         QAxObject* shape = shapes->querySubObject("Item(int)", i);
         if (!shape) {
             qDebug() << "Failed to access shape at index" << i;
@@ -122,6 +127,14 @@ bool tl::isArrow(QAxObject* obj)
     return isShapeNameContains(obj, "Straight Arrow Connector") || isShapeNameContains(obj, "箭头");
 }
 
+void tl::getArrowLoc(QAxObject* obj, double& left, double& top)
+{
+    left = obj->property("Left").toDouble();
+    top = obj->property("Top").toDouble();
+    tl::toCm2(left);
+    tl::toCm2(top);
+}
+
 bool tl::isRectangle(QAxObject* obj)
 {
     return isShapeNameContains(obj, "Rectangle") || isShapeNameContains(obj, "矩形");
@@ -129,7 +142,7 @@ bool tl::isRectangle(QAxObject* obj)
 
 bool tl::isTextBox(QAxObject* obj)
 {
-    return isShapeNameContains(obj, "TextBox") || isShapeNameContains(obj, "文本框") 
+    return isShapeNameContains(obj, "TextBox") || isShapeNameContains(obj, "文本框")
         || getShapeType(obj) == 17 || getShapeType(obj) == 1;
 
     //QAxObject* textFrame = obj->querySubObject("TextFrame");
@@ -141,7 +154,16 @@ bool tl::isTextBox(QAxObject* obj)
 
 bool tl::isPicture(QAxObject* obj)
 {
-    return isShapeNameContains(obj, "Picture") || isShapeNameContains(obj, "图片");
+    return isShapeNameContains(obj, "Picture") || isShapeNameContains(obj, "图片") || getShapeType(obj) == 13;
+}
+
+void tl::getPictureLoc(QAxObject* obj, double& left, double& top, double& width, double& height)
+{
+    left = obj->property("Left").toDouble();
+    top = obj->property("Top").toDouble();
+    width = obj->property("Width").toDouble();
+    height = obj->property("Height").toDouble();
+    tl::toCm2(left); tl::toCm2(top); tl::toCm2(width); tl::toCm2(height);
 }
 
 void tl::printPropertyBag(QAxObject* obj, const QString& prefix)
@@ -212,6 +234,111 @@ void tl::setRangeLineSpace(QAxObject* textRange, double space)
     paraFormat->setProperty("SpaceWithin", space);
 }
 
+
+void tl::creatLine(QAxObject* slide, double left, double top, double right, double top2, double weight, int color)
+{
+    QAxObject* shapes = slide->querySubObject("Shapes");
+    CHECK_R(!shapes, "Failed to access Shapes collection.");
+
+    //! 输入起点和终点坐标
+    QAxObject* line = shapes->querySubObject("AddLine(float, float, float, float)", tl::cm(left), tl::cm(top), tl::cm(right), tl::cm(top2)); // 插入一条线
+    CHECK_R(!line, "Failed to insert line.");
+    QAxObject* lineFormat = line->querySubObject("Line");
+    //lineFormat->setProperty("BeginArrowheadStyle", 1); //! 没用
+    //lineFormat->setProperty("EndArrowheadStyle", 1);   //! 没用
+    lineFormat->setProperty("Weight", weight);
+    QAxObject* arrColor = lineFormat->querySubObject("ForeColor");
+    arrColor->setProperty("RGB", color);
+}
+
+void tl::creatArrow(QAxObject* slide, double left, double top, double right, double top2)
+{
+    creatLine(slide, left, top, right, top2, 2.25, 5212367);
+    creatLine(slide, right - 0.41, top2 - 0.15, right - 0.01, top2 + 0.02, 2.25, 5212367);
+    creatLine(slide, right - 0.41, top2 + 0.15, right - 0.01, top2 - 0.02, 2.25, 5212367);
+}
+
+QAxObject* tl::getArrow(QAxObject* slide)
+{
+    QAxObject* shapes = slide->querySubObject("Shapes");
+    if (!shapes)
+    {
+        spdlog::error("getArrow: can't get shapes");
+        return nullptr;
+    }
+    int nShape = shapes->property("Count").toInt();
+    for (int i = 1; i <= nShape; i++)
+    {
+        QAxObject* shape = shapes->querySubObject("Item(int)", i);
+        if (isArrow(shape))
+            return shape;
+    }
+    return nullptr;
+}
+
+bool tl::moveArrow(QAxObject* slide, double left, double top)
+{
+    QAxObject* arrow = getArrow(slide);
+    if (!arrow)
+    {
+        spdlog::error("moveArrow: can't get arrow.");
+        return false;
+    }
+    arrow->setProperty("Left", tl::cm(left));
+    arrow->setProperty("Top", tl::cm(top));
+    return true;
+}
+
+void tl::creatArrow(QAxObject* slide, double left, double top)
+{
+    creatArrow(slide, left, top, left + 1.35, top);
+}
+
+void tl::copySlide(QAxObject* slides, int page)
+{
+    CHECK_R(!slides, "Failed to access Slides collection.");
+    QAxObject* slide = slides->querySubObject("Item(int)", page);
+    CHECK_R(!slide, "failed to access slide.");
+
+    slide->dynamicCall("Copy()");
+    //slides->dynamicCall("Paste()"); //! 这个会粘贴到最后
+    slides->dynamicCall("Paste(int)", page + 1);
+}
+
+void tl::copySlide(QAxObject* slides, int page, int objPage)
+{
+    CHECK_R(!slides, "Failed to access Slides collection.");
+    QAxObject* slide = slides->querySubObject("Item(int)", page);
+    CHECK_R(!slide, "failed to access slide.");
+
+    slide->dynamicCall("Copy()");
+    //slides->dynamicCall("Paste()"); //! 这个会粘贴到最后
+    slides->dynamicCall("Paste(int)", objPage);
+}
+
+void tl::deleteTextBoxHasBracket(QAxObject* slide)
+{
+    QAxObject* shapes = slide->querySubObject("Shapes");
+    if (!shapes)
+    {
+        spdlog::error("getArrow: can't get shapes");
+        return;
+    }
+    int nShape = shapes->property("Count").toInt();
+    for (int i = 1; i <= nShape; i++)
+    {
+        QAxObject* shape = shapes->querySubObject("Item(int)", i);
+        if (isTextBox(shape))
+        {
+            QString content = getTextBoxContent(shape);
+            if (content.contains("《"))
+            {
+                deleteShape(shape);
+                break;
+            }
+        }
+    }
+}
 
 static void printTextBox(QAxObject* obj)
 {
@@ -417,6 +544,14 @@ void tl::replaceTextInPresentation(QAxObject* prs, const QString& old, const QSt
 
 
 
+void tl::deleteShape(QAxObject* shape)
+{
+    if (shape)
+    {
+        shape->dynamicCall("Delete()");
+    }
+}
+
 QString tl::getTextBoxContent(QAxObject* shape)
 {
     QString res;
@@ -471,10 +606,30 @@ QStringList tl::getKeyTexts(QAxObject* shape)
     return res;
 }
 
+QString tl::getShigeTitle(QAxObject* slide)
+{
+    QString res;
+    QAxObject* shapes = slide->querySubObject("Shapes");
+    int shapeCount = shapes->property("Count").toInt();
+    for (int i = 1; i <= shapeCount; i++)
+    {
+        QAxObject* shape = shapes->querySubObject("Item(int)", i);
+        if (!tl::isTextBox(shape))
+            continue;
+        if (isTextBoxContains(shape, "《"))
+        {
+            QString str = getTextBoxContent(shape);
+            res = ut::getContentBetweenAngleBracketsCN(str);
+        }
+    }
+    return res;
+}
+
 bool tl::isTextBoxContains(QAxObject* shape, const QString& key)
 {
-
     QAxObject* textFrame = shape->querySubObject("TextFrame");
+    if (!textFrame)
+        return false;
     QAxObject* textRange = getTextRange(shape);
     if (!textRange)
         return false;
@@ -486,18 +641,19 @@ bool tl::isTextBoxContains(QAxObject* shape, const QString& key)
 
 QAxObject* tl::getTextRange(QAxObject* shape)
 {
-    if (!tl::isTextBox(shape))
+    QAxObject* textFrame = shape->querySubObject("TextFrame");
+    if (!textFrame || textFrame->isNull())
     {
         return nullptr;
     }
-    QAxObject* textFrame = shape->querySubObject("TextFrame");
-    if (textFrame)
+    MsgObject msgHandler;
+    QObject::connect(textFrame, SIGNAL(exception(int, QString, QString, QString)), &msgHandler, SLOT(handleException(int, QString, QString, QString)));
+    QAxObject* textRange = textFrame->querySubObject("TextRange");
+    if (msgHandler.hasError)
+        return nullptr;
+    if (textRange)
     {
-        QAxObject* textRange = textFrame->querySubObject("TextRange");
-        if (textRange)
-        {
-            return textRange;
-        }
+        return textRange;
     }
     return nullptr;
 }
@@ -508,7 +664,7 @@ QAxObject* tl::getTextRangeByKey(QAxObject* slide, const QString& key)
     int shapeCount = shapes->property("Count").toInt();
     for (int i = 1; i <= shapeCount; i++)
     {
-        QAxObject* shape = shapes->querySubObject("Item(int)", i); // 获取第 j 个形状
+        QAxObject* shape = shapes->querySubObject("Item(int)", i);
         if (!tl::isTextBox(shape))
             continue;
         if (isTextBoxContains(shape, key))
@@ -523,7 +679,7 @@ bool tl::isSlideContainsKey(QAxObject* slide, const QString& key)
     int shapeCount = shapes->property("Count").toInt();
     for (int i = 1; i <= shapeCount; i++)
     {
-        QAxObject* shape = shapes->querySubObject("Item(int)", i); // 获取第 j 个形状
+        QAxObject* shape = shapes->querySubObject("Item(int)", i);
         if (!tl::isTextBox(shape))
             continue;
         if (isTextBoxContains(shape, key))
@@ -538,4 +694,10 @@ void tl::replaceTextRangeContent(QAxObject* textRange, const QString& key, const
     QString originText = textRange->property("Text").toString();
     originText.replace(key, val);
     textRange->setProperty("Text", originText);
+}
+
+void tl::MsgObject::handleException(int code, const QString& source, const QString& desc, const QString& help)
+{
+    //spdlog::info("code:{}; source:{}; desc:{}; help:{}", code, source.toStdString(), desc.toStdString(), help.toStdString());
+    hasError = true;
 }

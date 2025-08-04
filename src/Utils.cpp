@@ -41,6 +41,16 @@ namespace ut
 		return lastPos;
 	}
 
+    bool removeFolder(const QString& path)
+    {
+        QDir dir(path);
+        if (!dir.exists())
+        {
+            return false;
+        }
+        return dir.removeRecursively();
+    }
+
 	int getNumberAtEnd(const QString& s)
 	{
 		QRegularExpression regex("\\d+$");

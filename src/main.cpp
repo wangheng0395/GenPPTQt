@@ -4,6 +4,7 @@
 #include <QCoreApplication>
 #include <spdlog/spdlog.h>
 #include <QScopeGuard>
+#include <QLoggingCategory>
 
 #include <windows.h>
 #include <objbase.h>
@@ -14,8 +15,9 @@
 
 void test_bible(); // Bible.cpp
 void test_plan();  //Plan.cpp
-void test_wps_word();
-void test_wps_ppt();
+void test_wps_word(); //wps.cpp
+void test_wps_ppt();  //wps.cpp
+void test_get_shige(); // GenPPT.cpp
 int main(int argc, char* argv[])
 {
 	SetConsoleOutputCP(65001);
@@ -29,6 +31,8 @@ int main(int argc, char* argv[])
 		CoUninitialize();
 		});
 
+    QLoggingCategory::setFilterRules("*.debug=false");
+
 
 	//ppt window;
 	//window.testPPT();
@@ -38,7 +42,8 @@ int main(int argc, char* argv[])
 	//test_bible();
 	//test_plan();
 	//test_wps_ppt();
-    GenPPT();
+	//test_get_shige();
+	GenPPT();
 
 	std::cout << "按任意键继续......\n";
 	std::cin.get();

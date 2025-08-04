@@ -69,6 +69,8 @@ void Plan::parseRenxin(const QString& line)
 void Plan::parseChangshi(const QString& line)
 {
 	QString shige = ut::getContentBetweenAngleBracketsCN(line);
+	if (shige == "爱使我们相聚一起" || shige == "阿门颂" || shige == "爱使我们相聚在一起" || shige == "阿们颂")
+		return;
 	ChangShi.append(shige);
 }
 
@@ -148,6 +150,8 @@ void Plan::parse()
 			parseChangshi(line.trimmed());
 		}
 	}
+
+	isParseSuccess = true;
 }
 
 QStringList Plan::getTextFromDocx(const QString& path)

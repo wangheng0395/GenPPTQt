@@ -78,7 +78,7 @@ void ppt::testPPT()
 	QAxObject* lineFormat = arrow->querySubObject("Line");
 	lineFormat->setProperty("BeginArrowheadStyle", 1);
 	lineFormat->setProperty("EndArrowheadStyle", 1);
-	lineFormat->setProperty("Weight", 5); // 设置箭头长度
+	lineFormat->setProperty("Weight", 5);
 	QAxObject* arrColor = lineFormat->querySubObject("ForeColor");
 	arrColor->setProperty("RGB", 180); // 设置箭头颜色为黄色
 	//tl::printPropertyBag(arrow, "arrow");
