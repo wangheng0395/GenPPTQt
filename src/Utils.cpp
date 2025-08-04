@@ -41,15 +41,15 @@ namespace ut
 		return lastPos;
 	}
 
-    bool removeFolder(const QString& path)
-    {
-        QDir dir(path);
-        if (!dir.exists())
-        {
-            return false;
-        }
-        return dir.removeRecursively();
-    }
+	bool removeFolder(const QString& path)
+	{
+		QDir dir(path);
+		if (!dir.exists())
+		{
+			return false;
+		}
+		return dir.removeRecursively();
+	}
 
 	int getNumberAtEnd(const QString& s)
 	{
@@ -149,6 +149,17 @@ namespace ut
 	QString removeNumbersFromString(QString s) {
 		QRegularExpression regex(R"(\d+)");
 		return s.replace(regex, "");
+	}
+
+	QString removeSpaceAndPunctuationInString(const QString& s)
+	{
+		QString result;
+		for (const QChar& ch : s) {
+			if (!ch.isPunct() && !ch.isSpace()) {
+				result.append(ch);
+			}
+		}
+		return result;
 	}
 
 	QVector<int>  getNumbersFromString(const QString& s) {

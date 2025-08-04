@@ -18,6 +18,7 @@ void test_plan();  //Plan.cpp
 void test_wps_word(); //wps.cpp
 void test_wps_ppt();  //wps.cpp
 void test_get_shige(); // GenPPT.cpp
+void test_bible_record(); //BibleRecord.cpp
 int main(int argc, char* argv[])
 {
 	SetConsoleOutputCP(65001);
@@ -31,7 +32,7 @@ int main(int argc, char* argv[])
 		CoUninitialize();
 		});
 
-    QLoggingCategory::setFilterRules("*.debug=false");
+	QLoggingCategory::setFilterRules("*.debug=false");
 
 
 	//ppt window;
@@ -43,6 +44,9 @@ int main(int argc, char* argv[])
 	//test_plan();
 	//test_wps_ppt();
 	//test_get_shige();
+
+	//test_bible_record();
+
 	GenPPT();
 
 	std::cout << "按任意键继续......\n";
