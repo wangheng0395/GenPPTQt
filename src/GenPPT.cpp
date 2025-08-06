@@ -44,13 +44,15 @@ static bool makeTempPicDir(QString& path)
 }
 
 
-static bool isMapContainsTitle(const QMap<QString, QVector<ShigeSlide>>& theMap, const QString& title)
+static bool isMapContainsTitle(const QMap<QString, QVector<ShigeSlide>>& theMap, const QString& title, QString& originTitle)
 {
 	QStringList keys = theMap.keys();
 	for (const auto& key : keys)
 	{
+
 		if (ut::removeSpaceAndPunctuationInString(title) == ut::removeSpaceAndPunctuationInString(key))
 		{
+			originTitle = key;
 			return true;
 		}
 	}
@@ -66,6 +68,11 @@ static void getShigeSlides(QMap<QString, QVector<ShigeSlide>>& theMap, const QSt
 	}
 
 	QString collectionFileName = QFileInfo(path).fileName();
+
+	//for (const auto& aTitle : theMap.keys())
+	//{
+	//	spdlog::info("诗歌：{}", aTitle.toStdString());
+	//}
 
 	// 创建 QAxObject 实例，连接到 WPS 的 Application 对象
 	QAxObject* wpsApp = new QAxObject("kwpp.Application"); //! ppt
@@ -151,15 +158,16 @@ static void getShigeSlides(QMap<QString, QVector<ShigeSlide>>& theMap, const QSt
 			}
 			continue;
 		}
-		if (theMap.contains(title))
+		QString originTitle = "";
+		if (isMapContainsTitle(theMap, title, originTitle))
 		{
-			if (!theMap[title].isEmpty())
+			if (!theMap[originTitle].isEmpty())
 			{
 				spdlog::error("找到了两个版本的《{}》, 请检查当前版本是否正确！", title.toStdString());
 			}
 			else
 			{
-				currShigeTitle = title;
+				currShigeTitle = originTitle;
 				findBeginPage = true;
 				picPrefixIdx++;
 				spdlog::info("从 {} 中找到了诗歌：《{}》", collectionFileName.toStdString(), currShigeTitle.toStdString());
@@ -191,6 +199,12 @@ static void getShigeSlides(QMap<QString, QVector<ShigeSlide>>& theMap, const QSt
 
 	presentation->dynamicCall("Close()");
 	wpsApp->dynamicCall("Quit()");
+
+
+	//for (const auto& aTitle : theMap.keys())
+	//{
+	//	spdlog::info("诗歌after：{}", aTitle.toStdString());
+	//}
 }
 
 void test_get_shige()
@@ -199,6 +213,16 @@ void test_get_shige()
 	QMap<QString, QVector<ShigeSlide>> theMap;
 	theMap["我拿什么献给你"] = QVector<ShigeSlide>();
 	theMap["颂主化工"] = QVector<ShigeSlide>();
+	theMap["主啊，我心爱你"] = QVector<ShigeSlide>();
+
+	QString originTitle;
+	if (isMapContainsTitle(theMap, "主啊我心爱你", originTitle))
+	{
+		spdlog::info("find");
+	}
+
+	return;
+
 	getShigeSlides(theMap, path);
 
 	for (const auto& it : theMap)
@@ -502,7 +526,6 @@ void GenPPT()
 	{
 		spdlog::info("开始复制诗歌......");
 		QList<QString> shigeKeys = shigeMap.keys();
-
 		for (const QString& shige : shigeKeys)
 		{
 			nSlide = slides->dynamicCall("Count").toInt();
@@ -543,3 +566,15 @@ void GenPPT()
 	wpsApp->dynamicCall("Quit()");
 	spdlog::info("PPT已生成：{}", resPath.toStdString());
 }
+
+
+void test_gen_ppt()
+{
+	test_get_shige();
+	//GenPPT();
+	//std::this_thread::sleep_for(std::chrono::seconds(10));
+	//QCoreApplication::quit();
+}
+
+
+
